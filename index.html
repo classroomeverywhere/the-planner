@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Planner</title>
+<style>
+:root{
+  --ink:#202b3b; --muted:#697586; --paper:#f7f7f4; --surface:#fff;
+  --line:#d9dee4; --navy:#24364b; --blue:#dce9f3; --blue-ink:#315d7d;
+  --green:#e1eee6; --green-ink:#3e6b50; --violet:#ebe5f3; --violet-ink:#665181;
+  --gold:#f2ead5; --gold-ink:#80652b; --red:#f5e4e1; --red-ink:#934e45;
+  --shadow:0 8px 24px rgba(30,45,60,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 "Aptos", "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:1600px;margin:auto;padding:22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
+.brand h1{font:600 27px/1.1 Georgia,serif;letter-spacing:.01em;margin:0;color:var(--navy)}
+.brand p{margin:5px 0 0;color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+nav{display:flex;gap:5px;flex-wrap:wrap}
+nav button,.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:8px 12px}
+nav button.active,.btn.primary{background:var(--navy);border-color:var(--navy);color:white}
+.btn.subtle{background:transparent}
+.btn.small{padding:5px 8px;font-size:13px}
+.btn.danger{color:var(--red-ink)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}
+.weeknav{display:flex;align-items:center;gap:10px}
+.weeknav h2{font:600 21px Georgia,serif;margin:0;min-width:210px}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+.layout.sidebar-closed{grid-template-columns:minmax(0,1fr)}
+.panel,.day,.task-card,.modal-card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sidebar{padding:15px;position:sticky;top:12px}
+.sidebar h3,.section-head{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.side-section{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid var(--line)}
+.side-section:last-child{border:0;margin:0;padding:0}
+.side-list{font-size:13px;display:grid;gap:8px}
+.side-list label{display:flex;gap:8px;align-items:flex-start}
+.side-list input{margin-top:4px}
+.side-note{width:100%;min-height:85px;resize:vertical;border:1px solid var(--line);border-radius:5px;padding:8px}
+.week-area{min-width:0}
+.week-grid{display:grid;grid-template-columns:repeat(5,minmax(125px,1fr)) minmax(100px,.78fr);gap:8px;align-items:stretch}
+.day{padding:10px;min-height:320px;display:flex;flex-direction:column;gap:9px;transition:background .15s,border-color .15s}
+.day.drag-over{background:#edf4f8;border:2px dashed var(--blue-ink)}
+.day-head{display:flex;justify-content:space-between;align-items:flex-start;gap:5px}
+.day-name{font-size:12px;font-weight:700;letter-spacing:.09em;color:var(--navy)}
+.day-date{font-size:12px;color:var(--muted)}
+.energy{font-size:11px;border-radius:20px;padding:3px 7px;border:0;background:#edf0f2;color:#4f5a66}
+.energy.low{background:var(--gold);color:var(--gold-ink)}
+.energy.medium{background:var(--blue);color:var(--blue-ink)}
+.energy.high{background:var(--green);color:var(--green-ink)}
+.day-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:2px 0 -4px}
+.appointment{border:1.5px solid #477da8;border-left:4px solid #477da8;border-radius:5px;padding:7px;font-size:12px;background:#f5f9fc}
+.appointment strong{display:block;font-size:12px}
+.task{border:1px solid var(--line);border-left:3px solid #8395a7;border-radius:5px;padding:7px;font-size:12px;background:#fff;cursor:grab}
+.task:active{cursor:grabbing}
+.task.done{opacity:.55;text-decoration:line-through}
+.task-top{display:flex;align-items:flex-start;gap:6px}
+.task-top input{margin:2px 0 0}
+.task-title{flex:1;overflow-wrap:anywhere}
+.task-meta{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 0 21px;color:var(--muted);font-size:10px}
+.cat-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+.day-actions{margin-top:auto;display:flex;gap:5px;flex-wrap:wrap}
+.link-btn{border:0;background:transparent;color:var(--blue-ink);padding:2px 0;font-size:12px;text-align:left}
+.drop-hint{font-size:10px;color:#9aa3ac;text-align:center;padding:5px;border:1px dashed #d8dde2;border-radius:4px}
+.unscheduled{margin-top:14px;padding:14px}
+.unscheduled-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.unscheduled-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:40px}
+.unscheduled-list .task{min-width:180px;max-width:280px;flex:1}
+.empty{color:#9099a3;font-size:12px;padding:8px 2px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink)}
+.field.full{grid-column:1/-1}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.page-panel{padding:18px}
+.page-panel h2{font:600 22px Georgia,serif;margin:0 0 5px}
+.page-panel>p{color:var(--muted);margin:0 0 16px;font-size:13px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filters input,.filters select{padding:8px;border:1px solid var(--line);border-radius:5px;background:white}
+.task-list{display:grid;gap:8px}
+.task-row{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.task-row .grow{flex:1;min-width:0}
+.task-row small{display:block;color:var(--muted);margin-top:3px}
+.tag{font-size:11px;border-radius:12px;padding:3px 7px;background:#eef0f2;color:#56616d}
+.muted{color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.4);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.modal-card{width:min(560px,100%);padding:20px;box-shadow:var(--shadow);max-height:90vh;overflow:auto}
+.modal-card h2{font:600 22px Georgia,serif;margin:0 0 15px}
+.notice{background:#f1f5f7;border-left:3px solid #7b9bb5;padding:10px 12px;border-radius:4px;font-size:12px;color:#536273;margin:12px 0}
+.hidden{display:none!important}
+footer{margin:18px 0 0;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}.week-grid{grid-template-columns:repeat(3,minmax(145px,1fr))}.day{min-height:260px}}
+@media(max-width:680px){.app{padding:12px}header{align-items:flex-start;flex-direction:column}.layout,.layout.sidebar-closed{grid-template-columns:1fr}.sidebar{position:static}.week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.day{min-height:230px}.weeknav h2{min-width:0;font-size:18px}.form-grid{grid-template-columns:1fr}}
+@media print{header nav,.toolbar button,.sidebar,.day-actions,.unscheduled,.btn{display:none!important}.app{max-width:none;padding:0}.layout{display:block}.week-grid{grid-template-columns:repeat(6,1fr)}.day{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><h1>The Planner</h1><p>A place for everything</p></div>
+  <nav id="nav">
+    <button data-view="week" class="active">Week</button>
+    <button data-view="tasks">All Tasks</button>
+    <button data-view="completed">Completed</button>
+    <button data-view="review">Weekly Review</button>
+  </nav>
+</header>
+<main id="main"></main>
+<footer><span>Your planner is saved in this browser on this device.</span><span id="saveStatus">All changes saved</span></footer>
+</div>
+
+<div class="modal" id="taskModal" role="dialog" aria-modal="true">
+ <div class="modal-card">
+  <h2 id="taskModalTitle">Add a task</h2>
+  <form id="taskForm">
+   <input type="hidden" id="taskId">
+   <div class="form-grid">
+    <label class="field full">Task<input id="taskTitle" required maxlength="180" placeholder="What needs doing?"></label>
+    <label class="field">Project / category<select id="taskCategory"></select></label>
+    <label class="field">Priority<select id="taskPriority"><option>Normal</option><option>High</option><option>Low</option></select></label>
+    <label class="field">Schedule for<select id="taskDay"><option value="">Unscheduled</option></select></label>
+    <label class="field">Planned time (optional)<input id="taskTime" type="time"></label>
+    <label class="field">Due date (optional)<input id="taskDue" type="date"></label>
+    <label class="field">Estimated duration (optional)<select id="taskDuration"><option value="">Not set</option><option>15 min</option><option>30 min</option><option>45 min</option><option>1 hour</option><option>1.5 hours</option><option>2 hours</option><option>Half day</option></select></label>
+    <label class="field full">Notes<textarea id="taskNotes" rows="3" placeholder="Optional details"></textarea></label>
+   </div>
+   <div class="actions"><button type="button" class="btn" id="cancelTask">Cancel</button><button class="btn primary" type="submit">Save task</button></div>
+  </form>
+ </div>
+</div>
+<div class="modal" id="appointmentModal" role="dialog" aria-modal="true">
+ <div class="modal-card">
+  <h2 id="appointmentModalTitle">Add a fixed appointment</h2>
+  <form id="appointmentForm">
+   <input type="hidden" id="appointmentId">
+   <div class="form-grid">
+    <label class="field full">Appointment<input id="appointmentTitle" required maxlength="140" placeholder="Meeting, appointment, commitment…"></label>
+    <label class="field">Date<input id="appointmentDate" type="date" required></label>
+    <label class="field">Start time<input id="appointmentStart" type="time" required></label>
+    <label class="field">End time<input id="appointmentEnd" type="time" required></label>
+    <label class="field">Location / notes<input id="appointmentNotes"></label>
+   </div>
+   <div class="actions"><button type="button" class="btn" id="cancelAppointment">Cancel</button><button class="btn primary" type="submit">Save appointment</button></div>
+  </form>
+ </div>
+</div>
+
+<script>
+const STORE='the-planner-v1';
+const defaultCategories=[
+ {name:'Classroom Everywhere',color:'#557d9d'},
+ {name:"Parents' Night Out",color:'#8a75a8'},
+ {name:'Summer Camps',color:'#6c9275'},
+ {name:'Tutoring',color:'#b18b4c'},
+ {name:'Home & Family',color:'#78918b'},
+ {name:'Personal',color:'#8b829e'},
+ {name:'Administrative',color:'#a36f62'},
+ {name:'Planner',color:'#657b91'}
+];
+const today=new Date(); today.setHours(0,0,0,0);
+let state=loadState();
+let view='week', weekOffset=0, sidebarOpen=true, taskFilter='all';
+function loadState(){
+ try{
+  const raw=localStorage.getItem(STORE);
+  if(raw){const s=JSON.parse(raw);return {...s,categories:s.categories?.length?s.categories:defaultCategories,tasks:s.tasks||[],appointments:s.appointments||[],energy:s.energy||{},priorities:s.priorities||['','',''],intention:s.intention||'',notes:s.notes||''};}
+ }catch(e){}
+ return {categories:defaultCategories,tasks:[],appointments:[],energy:{},priorities:['','',''],intention:'',notes:''};
+}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));document.getElementById('saveStatus').textContent='Saved just now';}
+function uid(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
+function mondayOf(d){let x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function weekStart(){return addDays(mondayOf(today),weekOffset*7)}
+function fmt(d,opts={month:'short',day:'numeric'}){return d.toLocaleDateString(undefined,opts)}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cat(name){return state.categories.find(c=>c.name===name)||{name:name||'Uncategorized',color:'#83909d'}}
+function setView(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));render()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+function render(){if(view==='week')renderWeek();else if(view==='tasks')renderTasks(false);else if(view==='completed')renderTasks(true);else renderReview()}
+function weekDates(){const s=weekStart();return Array.from({length:7},(_,i)=>addDays(s,i))}
+function renderWeek(){
+ const dates=weekDates(), end=dates[6];
+ const title=fmt(dates[0])+' – '+fmt(end,{month:'short',day:'numeric',year:'numeric'});
+ const days=dates.map((d,i)=>({d,key:dateKey(d),label:['MON','TUE','WED','THU','FRI','WEEKEND'][i<5?i:5],weekend:i>=5}));
+ document.getElementById('main').innerHTML=`
+ <div class="toolbar"><div class="weeknav"><button class="btn small" id="prevWeek">‹</button><h2>${title}</h2><button class="btn small" id="nextWeek">›</button><button class="btn small" id="thisWeek">Today</button></div>
+ <div><button class="btn small" id="toggleSidebar">${sidebarOpen?'Hide sidebar':'Show sidebar'}</button> <button class="btn small" id="addTaskTop">+ Task</button> <button class="btn small" id="addAppointmentTop">+ Fixed appointment</button></div></div>
+ <div class="layout ${sidebarOpen?'':'sidebar-closed'}">
+ ${sidebarOpen?`<aside class="panel sidebar">
+  <div class="side-section"><h3>Weekly priorities</h3><div class="side-list">${[0,1,2].map(i=>`<label><input type="checkbox" disabled><input class="priority-input" data-i="${i}" value="${esc(state.priorities[i]||'')}" placeholder="Priority ${i+1}" style="border:0;border-bottom:1px solid var(--line);width:100%;padding:3px;background:transparent"></label>`).join('')}</div></div>
+  <div class="side-section"><h3>Weekly intention</h3><textarea class="side-note" id="intention" placeholder="What matters this week?">${esc(state.intention)}</textarea></div>
+  <div class="side-section"><h3>Quick notes</h3><textarea class="side-note" id="weekNotes" placeholder="Brain dump, reminders, ideas…">${esc(state.notes)}</textarea></div>
+  <div class="side-section"><h3>Energy check-in</h3><div class="muted" style="font-size:12px">Choose an energy level in each day.</div></div>
+ </aside>`:''}
+ <section class="week-area">
+  <div class="week-grid">${days.filter((x,i)=>i<5).map(x=>dayHTML(x)).join('')}${weekendHTML(days[5],days[6])}</div>
+  <div class="panel unscheduled"><div class="unscheduled-head"><div><h3 class="section-head" style="margin:0">Unscheduled tasks</h3><span class="muted" style="font-size:12px">Drag a task onto a day, or open it to schedule.</span></div><button class="btn small" id="addUnscheduled">+ Add task</button></div><div class="unscheduled-list" id="unscheduledDrop">${state.tasks.filter(t=>!t.done&&!t.day).map(taskCard).join('')||'<span class="empty">Nothing waiting to be scheduled.</span>'}</div></div>
+ </section></div>`;
+ document.getElementById('prevWeek').onclick=()=>{weekOffset--;render()};
+ document.getElementById('nextWeek').onclick=()=>{weekOffset++;render()};
+ document.getElementById('thisWeek').onclick=()=>{weekOffset=0;render()};
+ document.getElementById('toggleSidebar').onclick=()=>{sidebarOpen=!sidebarOpen;render()};
+ ['addTaskTop','addUnscheduled'].forEach(id=>document.getElementById(id).onclick=()=>openTask());
+ document.getElementById('addAppointmentTop').onclick=()=>openAppointment();
+ document.querySelectorAll('.priority-input').forEach(el=>el.addEventListener('change',()=>{state.priorities[+el.dataset.i]=el.value;save()}));
+ document.getElementById('intention')?.addEventListener('change',e=>{state.intention=e.target.value;save()});
+ document.getElementById('weekNotes')?.addEventListener('change',e=>{state.notes=e.target.value;save()});
+ bindTaskInteractions();bindDropZones();
+}
+function dayHTML(x){
+ const tasks=state.tasks.filter(t=>!t.done&&t.day===x.key).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+ const appts=state.appointments.filter(a=>a.date===x.key).sort((a,b)=>a.start.localeCompare(b.start));
+ const energy=state.energy[x.key]||'';
+ return `<section class="day" data-drop-day="${x.key}">
+ <div class="day-head"><div><div class="day-name">${x.label}</div><div class="day-date">${fmt(x.d,{month:'short',day:'numeric'})}</div></div>
+ <select class="energy ${energy}" data-energy="${x.key}" aria-label="Energy for ${x.label}" title="Energy level" style="max-width:88px"><option value="">Energy</option><option value="low" ${energy==='low'?'selected':''}>Low</option><option value="medium" ${energy==='medium'?'selected':''}>Medium</option><option value="high" ${energy==='high'?'selected':''}>High</option></select></div>
+ ${appts.length?'<div class="day-label">Fixed · protected</div>'+appts.map(appointmentHTML).join(''):'<div class="empty">No fixed appointments</div>'}
+ <div class="day-label">Flexible tasks</div>${tasks.map(taskCard).join('')||'<div class="empty">Drop a task here or add one.</div>'}
+ <div class="day-actions"><button class="link-btn add-day-task" data-day="${x.key}">+ Task</button><button class="link-btn add-day-appt" data-day="${x.key}">+ Fixed time</button></div>
+ </section>`;
+}
+function weekendHTML(sat,sun){
+ const tasks=state.tasks.filter(t=>!t.done&&(t.day===sat.key||t.day===sun.key)).sort((a,b)=>a.day.localeCompare(b.day)||(a.time||'99:99').localeCompare(b.time||'99:99'));
+ const appts=state.appointments.filter(a=>a.date===sat.key||a.date===sun.key).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+ return `<section class="day" data-drop-day="${sat.key},${sun.key}"><div class="day-head"><div><div class="day-name">WEEKEND</div><div class="day-date">${fmt(sat.d)} – ${fmt(sun.d)}</div></div></div>
+ <div class="day-label">Saturday · ${fmt(sat.d)}</div>${appts.filter(a=>a.date===sat.key).map(appointmentHTML).join('')||'<div class="empty">No fixed times</div>'}
+ ${tasks.filter(t=>t.day===sat.key).map(taskCard).join('')}
+ <div class="day-label">Sunday · ${fmt(sun.d)}</div>${appts.filter(a=>a.date===sun.key).map(appointmentHTML).join('')||'<div class="empty">No fixed times</div>'}
+ ${tasks.filter(t=>t.day===sun.key).map(taskCard).join('')}
+ <div class="day-actions"><button class="link-btn add-day-task" data-day="${sat.key}">+ Sat task</button><button class="link-btn add-day-task" data-day="${sun.key}">+ Sun task</button><button class="link-btn add-day-appt" data-day="${sat.key}">+ Fixed time</button></div></section>`;
+}
+function appointmentHTML(a){return `<div class="appointment"><strong>${esc(a.title)}</strong>${a.start}–${a.end}${a.notes?`<div class="muted">${esc(a.notes)}</div>`:''}<div style="margin-top:4px"><button class="link-btn edit-appt" data-id="${a.id}">Edit</button> · <button class="link-btn delete-appt" data-id="${a.id}">Delete</button></div></div>`}
+function taskCard(t){const c=cat(t.category);return `<div class="task ${t.done?'done':''}" draggable="true" data-task-id="${t.id}"><div class="task-top"><input type="checkbox" class="complete-task" data-id="${t.id}" ${t.done?'checked':''} aria-label="Complete task"><span class="task-title" data-edit-task="${t.id}">${esc(t.title)}</span><button class="link-btn edit-task" data-id="${t.id}" title="Edit">···</button></div><div class="task-meta"><span><i class="cat-dot" style="background:${c.color}"></i>${esc(t.category||'Uncategorized')}</span>${t.time?`<span>${t.time}</span>`:''}${t.priority==='High'?'<span style="color:var(--red-ink)">High priority</span>':''}</div></div>`}
+function bindTaskInteractions(){
+ document.querySelectorAll('.complete-task').forEach(el=>el.addEventListener('change',()=>{const t=state.tasks.find(x=>x.id===el.dataset.id);if(t){t.done=el.checked;t.completedAt=t.done?dateKey(today):null;save();render()}}));
+ document.querySelectorAll('.edit-task,[data-edit-task]').forEach(el=>el.addEventListener('click',()=>openTask(el.dataset.id||el.dataset.editTask)));
+ document.querySelectorAll('.add-day-task').forEach(el=>el.addEventListener('click',()=>openTask(null,el.dataset.day)));
+ document.querySelectorAll('.add-day-appt').forEach(el=>el.addEventListener('click',()=>openAppointment(null,el.dataset.day)));
+ document.querySelectorAll('.edit-appt').forEach(el=>el.addEventListener('click',()=>openAppointment(el.dataset.id)));
+ document.querySelectorAll('.delete-appt').forEach(el=>el.addEventListener('click',()=>{if(confirm('Delete this fixed appointment?')){state.appointments=state.appointments.filter(a=>a.id!==el.dataset.id);save();render()}}));
+ document.querySelectorAll('[data-energy]').forEach(el=>el.addEventListener('change',()=>{state.energy[el.dataset.energy]=el.value;save();el.className='energy '+el.value}));
+ document.querySelectorAll('.task[draggable=true]').forEach(el=>el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',el.dataset.taskId);e.dataTransfer.effectAllowed='move'}));
+}
+function bindDropZones(){
+ document.querySelectorAll('[data-drop-day]').forEach(el=>{
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-over')});
+  el.addEventListener('dragleave',()=>el.classList.remove('drag-over'));
+  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag-over');const id=e.dataTransfer.getData('text/plain');const t=state.tasks.find(x=>x.id===id);if(!t)return;const days=el.dataset.dropDay.split(',');if(days.length===1)t.day=days[0];else{const chosen=prompt('Schedule for Saturday or Sunday? Enter 1 for Saturday or 2 for Sunday.','1');t.day=chosen==='2'?days[1]:days[0]}t.time='';save();render()});
+ });
+ const uns=document.getElementById('unscheduledDrop');
+ if(uns){uns.addEventListener('dragover',e=>e.preventDefault());uns.addEventListener('drop',e=>{e.preventDefault();const t=state.tasks.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(t){t.day='';t.time='';save();render()}})}
+}
+function openTask(id=null,day=''){
+ const t=state.tasks.find(x=>x.id===id);
+ document.getElementById('taskModalTitle').textContent=t?'Edit task':'Add a task';
+ document.getElementById('taskId').value=t?.id||'';
+ document.getElementById('taskTitle').value=t?.title||'';
+ document.getElementById('taskCategory').innerHTML=state.categories.map(c=>`<option ${c.name===(t?.category||state.categories[0].name)?'selected':''}>${esc(c.name)}</option>`).join('');
+ document.getElementById('taskPriority').value=t?.priority||'Normal';
+ const week=weekDates();let opts=week.map(d=>`<option value="${dateKey(d)}">${fmt(d,{weekday:'short',month:'short',day:'numeric'})}</option>`).join('');
+ document.getElementById('taskDay').innerHTML='<option value="">Unscheduled</option>'+opts;
+ document.getElementById('taskDay').value=t?.day||day||'';
+ document.getElementById('taskTime').value=t?.time||'';
+ document.getElementById('taskDue').value=t?.due||'';
+ document.getElementById('taskDuration').value=t?.duration||'';
+ document.getElementById('taskNotes').value=t?.notes||'';
+ document.getElementById('taskModal').classList.add('open');document.getElementById('taskTitle').focus();
+}
+document.getElementById('cancelTask').onclick=()=>document.getElementById('taskModal').classList.remove('open');
+document.getElementById('taskForm').addEventListener('submit',e=>{
+ e.preventDefault();const id=document.getElementById('taskId').value;const old=state.tasks.find(t=>t.id===id);
+ const obj={id:id||uid(),title:document.getElementById('taskTitle').value.trim(),category:document.getElementById('taskCategory').value,priority:document.getElementById('taskPriority').value,day:document.getElementById('taskDay').value,time:document.getElementById('taskTime').value,due:document.getElementById('taskDue').value,duration:document.getElementById('taskDuration').value,notes:document.getElementById('taskNotes').value,done:old?.done||false,completedAt:old?.completedAt||null,createdAt:old?.createdAt||dateKey(today)};
+ if(old)Object.assign(old,obj);else state.tasks.push(obj);
+ save();document.getElementById('taskModal').classList.remove('open');render();
+});
+function openAppointment(id=null,day=''){
+ const a=state.appointments.find(x=>x.id===id);
+ document.getElementById('appointmentModalTitle').textContent=a?'Edit fixed appointment':'Add a fixed appointment';
+ document.getElementById('appointmentId').value=a?.id||'';
+ document.getElementById('appointmentTitle').value=a?.title||'';
+ document.getElementById('appointmentDate').value=a?.date||day||dateKey(weekStart());
+ document.getElementById('appointmentStart').value=a?.start||'09:00';
+ document.getElementById('appointmentEnd').value=a?.end||'10:00';
+ document.getElementById('appointmentNotes').value=a?.notes||'';
+ document.getElementById('appointmentModal').classList.add('open');
+}
+document.getElementById('cancelAppointment').onclick=()=>document.getElementById('appointmentModal').classList.remove('open');
+document.getElementById('appointmentForm').addEventListener('submit',e=>{
+ e.preventDefault();const id=document.getElementById('appointmentId').value;const obj={id:id||uid(),title:document.getElementById('appointmentTitle').value.trim(),date:document.getElementById('appointmentDate').value,start:document.getElementById('appointmentStart').value,end:document.getElementById('appointmentEnd').value,notes:document.getElementById('appointmentNotes').value};
+ if(obj.end<=obj.start){alert('End time needs to be later than start time.');return}
+ const old=state.appointments.find(a=>a.id===id);if(old)Object.assign(old,obj);else state.appointments.push(obj);
+ save();document.getElementById('appointmentModal').classList.remove('open');render();
+});
+function renderTasks(completed){
+ const list=state.tasks.filter(t=>!!t.done===completed);
+ document.getElementById('main').innerHTML=`<div class="page-panel panel"><h2>${completed?'Completed':'All Tasks'}</h2><p>${completed?'Your finished work, with completion dates.':'Your running list of active tasks. Schedule a task when you are ready; it stays the same task wherever it appears.'}</p>
+ <div class="filters"><input id="taskSearch" placeholder="Search tasks…"><select id="categoryFilter"><option value="">All categories</option>${state.categories.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select><select id="priorityFilter"><option value="">All priorities</option><option>High</option><option>Normal</option><option>Low</option></select><button class="btn primary" id="newTask">${completed?'':' + Add task'}</button></div><div class="task-list" id="taskList"></div></div>`;
+ document.getElementById('newTask').onclick=()=>openTask();
+ function draw(){const q=document.getElementById('taskSearch').value.toLowerCase(),c=document.getElementById('categoryFilter').value,p=document.getElementById('priorityFilter').value;
+  const items=list.filter(t=>(!q||t.title.toLowerCase().includes(q)||((t.notes||'').toLowerCase().includes(q)))&&(!c||t.category===c)&&(!p||t.priority===p));
+  document.getElementById('taskList').innerHTML=items.map(t=>`<div class="task-row"><input type="checkbox" class="complete-task" data-id="${t.id}" ${t.done?'checked':''}><div class="grow"><strong>${esc(t.title)}</strong><small>${esc(t.category)} · ${t.day?'Scheduled '+t.day:'Unscheduled'} ${t.due?'· Due '+t.due:''} ${t.completedAt?'· Completed '+t.completedAt:''}</small></div><span class="tag">${esc(t.priority)}</span><button class="btn small edit-task" data-id="${t.id}">Edit</button><button class="btn small danger delete-task" data-id="${t.id}">Delete</button></div>`).join('')||'<div class="empty">No tasks match this view.</div>';
+  document.querySelectorAll('.complete-task').forEach(el=>el.onchange=()=>{const t=state.tasks.find(x=>x.id===el.dataset.id);t.done=el.checked;t.completedAt=t.done?dateKey(today):null;save();renderTasks(completed)});
+  document.querySelectorAll('.edit-task').forEach(el=>el.onclick=()=>openTask(el.dataset.id));
+  document.querySelectorAll('.delete-task').forEach(el=>el.onclick=()=>{if(confirm('Permanently delete this task?')){state.tasks=state.tasks.filter(t=>t.id!==el.dataset.id);save();renderTasks(completed)}});
+ }
+ ['taskSearch','categoryFilter','priorityFilter'].forEach(id=>document.getElementById(id).addEventListener('input',draw));draw();
+}
+function renderReview(){
+ const start=dateKey(weekStart()),end=dateKey(addDays(weekStart(),6));
+ const weekTasks=state.tasks.filter(t=>((t.createdAt>=start&&t.createdAt<=end)||(t.day>=start&&t.day<=end)));
+ const done=weekTasks.filter(t=>t.done),open=weekTasks.filter(t=>!t.done);
+ const due=state.tasks.filter(t=>!t.done&&t.due&&t.due<=end);
+ const doneRows=done.map(t=>'<div class="task-row"><span class="grow">'+esc(t.title)+'<small>'+esc(t.category)+'</small></span></div>').join('')||'<div class="empty">No tasks marked complete in this week yet.</div>';
+ const openRows=open.map(t=>'<div class="task-row"><span class="grow">'+esc(t.title)+'<small>'+esc(t.category)+' · '+(t.day?'Scheduled '+t.day:'Unscheduled')+(t.due?' · Due '+t.due:'')+'</small></span></div>').join('')||'<div class="empty">Nothing outstanding in this week’s task set.</div>';
+ document.getElementById('main').innerHTML='<div class="page-panel panel"><h2>Weekly review</h2><p>'+fmt(weekStart())+' – '+fmt(addDays(weekStart(),6))+'. A quick look at what moved, what remains, and what needs attention.</p><div class="form-grid"><div class="panel" style="padding:14px"><h3 class="section-head">Completed</h3><strong style="font:26px Georgia">'+done.length+'</strong><div class="muted" style="font-size:12px">Tasks completed this week</div></div><div class="panel" style="padding:14px"><h3 class="section-head">Still active</h3><strong style="font:26px Georgia">'+open.length+'</strong><div class="muted" style="font-size:12px">Tasks in this week’s activity</div></div><div class="panel" style="padding:14px"><h3 class="section-head">Due by week’s end</h3><strong style="font:26px Georgia">'+due.length+'</strong><div class="muted" style="font-size:12px">Active tasks with a due date</div></div><div class="panel" style="padding:14px"><h3 class="section-head">Tracked time</h3><strong style="font:20px Georgia">Not yet enabled</strong><div class="muted" style="font-size:12px">We’ll add optional time tracking next.</div></div></div><div style="margin-top:18px"><h3 class="section-head">Completed this week</h3>'+doneRows+'</div><div style="margin-top:18px"><h3 class="section-head">Still outstanding</h3>'+openRows+'</div><div class="notice">This first version does not yet include time tracking, migraine history, automatic low-energy replanning, or cross-device sync. Your task and appointment data is already being saved locally.</div></div>';
+}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='the-planner-backup-'+dateKey(today)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(file){const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||!Array.isArray(s.tasks)||!Array.isArray(s.appointments))throw Error();state={...state,...s};save();render();alert('Backup restored.')}catch(e){alert('That file does not look like a Planner backup.')}};r.readAsText(file)}
+// Backup controls are placed in the footer for easy access.
+const foot=document.querySelector('footer');
+const backup=document.createElement('span');
+backup.innerHTML='<button class="link-btn" id="exportData">Export backup</button> · <label class="link-btn" style="cursor:pointer">Import backup<input id="importData" type="file" accept="application/json" hidden></label> · <button class="link-btn" id="printWeek">Print</button>';
+foot.prepend(backup);
+document.getElementById('exportData').onclick=exportData;
+document.getElementById('importData').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);e.target.value=''};
+document.getElementById('printWeek').onclick=()=>window.print();
+render();
+</script>
+</body>
+</html>
